@@ -1735,7 +1735,7 @@ function setMP(o){Object.keys(o).forEach(k=>{if(o[k]===null)delete MP[k];else MP
 function peerInfo(p){const pr=p.presence||{};return{nm:cleanName(pr.nm)||"Colega",sk:cleanSkin(pr.sk),map:MAPS[pr.map]?pr.map:null,x:Number.isInteger(pr.x)?pr.x:0,y:Number.isInteger(pr.y)?pr.y:0,dir:DIRS[pr.dir]?pr.dir:"down",pr}}
 function getPeer(id){return ROOM?ROOM.peers().find(p=>p.peer===id):null}
 /* ---- Online fuera de claude.ai: PeerJS (un jugador hace de anfitrión y reparte la presencia de todos) ---- */
-const NET_PREFIX="otraronda-v1-";const GAME_VER="110 · Al desmayarte ya no dice Kebab si estás en otra zona chill";
+const NET_PREFIX="otraronda-v1-";const GAME_VER="111 · Barajas parece un aeropuerto: gimnasio nuevo por dentro y por fuera";
 const MAPNAME={huertoin:"Huerto de Bob",yurta:"Yurta de la Abuela Luna",park:"Parque de Pichi",descampado:"El Descampado",kebab:"Kebab",gas:"Bazar Chen",yoli:"Mercadillo",bar:"Bar de Paco",abuela:"Casa de la Abuela",chustahouse:"Casa del Chusta",senda:"La Senda",comuna:"Ganja Life",tarot:"Tarot de Salva",cabana:"Cabaña del Humo",casarasta:"Casa del Abuelo Rasta",furgo:"La Furgo",vegana:"Casa de los veganos",okupa:"Casa de Iñaki"};
 function salaCode(){let c="BARRIO";try{c=localStorage.getItem("otraronda_sala")||c}catch(e){}return String(c).replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,16)||"BARRIO"}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
@@ -11145,8 +11145,8 @@ const ARCHES={"2,5":"piloto","12,9":"azafata"};
 const CAMS=[{x:4,y:12,r:4,spd:1.1,off:0},{x:10,y:10,r:4,spd:1.3,off:2},{x:3,y:7,r:4,spd:1.2,off:1},{x:11,y:7,r:4,spd:1,off:3},{x:7,y:3,r:5,spd:1.25,off:0}];
 const camAng=(c,t)=>Math.floor((t/1000*c.spd+c.off)%4)*Math.PI/2;
 function camSees(c,x,y,t){const dx=x-c.x,dy=y-c.y,d=Math.hypot(dx,dy);if(d>c.r||d<.5)return false;let a=Math.atan2(dy,dx)-camAng(c,t);while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;if(Math.abs(a)>.5)return false;const n=Math.ceil(d*3);for(let i=1;i<n;i++){const ch=(MAPS.bz3.g[Math.round(c.y+dy*i/n)]||[])[Math.round(c.x+dx*i/n)];if(ch==="w")return false}return true}
-let camHold=0,camBusy=false;
-setInterval(()=>{if(!S||S.map!=="bz3"||mode!=="world"||busy||camBusy||!dlg.hidden||!ov.hidden){camHold=0;return}const t=performance.now();if(CAMS.some(c=>camSees(c,S.x,S.y,t))){camHold+=60;if(camHold>520){camHold=0;camBusy=true;sfx("weak");flash("#ff2a2a",300);run(async()=>{await fadeOut();S.x=7;S.y=14;S.dir="up";P.moving=false;pushPresence();await fadeIn();toast("📷 ¡Cámara! Vuelves al principio del control")}).finally(()=>camBusy=false);setTimeout(()=>camBusy=false,1500)}}else camHold=Math.max(0,camHold-60)},60);
+let camHold=0,camBusy=false,CAMCP=[7,14];const CAMMAX=700;
+setInterval(()=>{if(!S||S.map!=="bz3"||mode!=="world"||busy||camBusy||!dlg.hidden||!ov.hidden){camHold=0;return}const t=performance.now();if(CAMS.some(c=>camSees(c,S.x,S.y,t))){camHold+=60;if(camHold>CAMMAX){camHold=0;camBusy=true;sfx("weak");flash("#ff2a2a",300);run(async()=>{await fadeOut();S.x=CAMCP[0];S.y=CAMCP[1];S.dir="up";P.moving=false;pushPresence();await fadeIn();toast(CAMCP[1]===14?"📷 ¡Cámara! Vuelves al principio del control":"📷 ¡Cámara! Vuelves al último punto de control")}).finally(()=>camBusy=false);setTimeout(()=>camBusy=false,1500)}}else camHold=Math.max(0,camHold-60)},60);
 const _cwBz=canWalk;canWalk=function(x,y){if(S&&S.map==="bz3"&&tileAt(x,y)==="ɖ"){const need=ARCHES[x+","+y];if(disf()!==need){if(performance.now()-(canWalk.bz||0)>1500&&held.length){canWalk.bz=performance.now();sfx("weak");flash("#ff2a2a",200);toast("🚨 ¡PIII! El arco solo deja pasar con "+DISF[need].n.toLowerCase())}return false}}return _cwBz(x,y)};
 // ---------- sala VIP ----------
 MAPS.bzvip=room(["wwwwwwwwwwwww","wmmmmmmmmmmmw","wgoooooooooow","wohhooooohhow","wooooooooooow","wgoooooooootw","wooooooooooow","wwwwwwʋwwwwww"],null,[6,6,"up"],{music:"lolo",txt:{m:"Un ventanal enorme a las pistas. Un jet privado con una copa de vino pintada en la cola.",h:"Sillones de cuero blanco.",t:"Una mesa con puros habanos y un whisky de 3.000 pavos.",g:"Una planta carísima y de plástico."}});MAPNAME.bzvip="La sala VIP de Don Leandro";
@@ -12134,6 +12134,95 @@ const _mtG=mtShop;mtShop=async function(V){const todas=MTS.slice(),m=nMedallas()
  try{if(faltan)toast("📦 Richard: «Con más medallas le saco "+faltan+" MTs más, jefe»");return await _mtG(V)}finally{MTS.length=0;MTS.push(...todas)}};
 
 /*</B4DIC3>*/
+/*<B4AERO>*/
+/* ===================== BARAJAS 2: terminal de verdad por fuera y por dentro · zonas seguras · pruebas claras y justas ===================== */
+const AE={pista:"",verja:"",acera:"",taxi:"",panel:"",carro:"",poste:"",mostr:"",banco:""};
+WALK.add(AE.acera);
+const AETXT={[AE.pista]:"La pista. Aviones, queroseno y un señor con chaleco que te mira mal.",[AE.verja]:"La valla de la pista. Un cartel: «PROHIBIDO SALTAR. Ya van tres».",[AE.taxi]:"Un taxi. El conductor está viendo el fútbol y no piensa moverse.",[AE.panel]:"Panel de salidas. Todo pone RETRASADO. Todo.",[AE.carro]:"Un carro con maletas. Una gotea algo que huele a anís.",[AE.poste]:"Una cola hecha con cintas. No lleva a ningún sitio y hay gente dentro desde ayer.",[AE.mostr]:"Un mostrador de facturación. «Vuelvo en 5 minutos», pone desde marzo.",[AE.banco]:"Una fila de asientos con un guiri dormido encima de su mochila."};
+// ---------- colocar algo sólido solo si no corta ningún paso ----------
+function aePon(m,x,y,ch){const M=MAPS[m],g=M.g,c=(g[y]||[])[x];if(!c||!WALK.has(c)||(M.exits||{})[x+","+y]||STAIRS[m+","+x+","+y])return false;
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const k=(x+dx)+","+(y+dy),n=(g[y+dy]||[])[x+dx];if(STAIRS[m+","+k]||(M.exits||{})[k]||["D","ɑ","ʘ","ɕ","ɖ","S","ʌ","ʋ"].includes(n)||BELT[n]||NPCS.some(q=>q.map===m&&q.x===x+dx&&q.y===y+dy))return false}
+ const libres=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x+a,y+b]).filter(([u,v])=>WALK.has((g[v]||[])[u]));if(!libres.length)return false;
+ const alcanza=()=>{const[sx,sy]=libres[0],seen=new Set([sx+","+sy]),q=[[sx,sy]];while(q.length){const[a,b]=q.pop();for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=a+i,v=b+j,k=u+","+v;if(!seen.has(k)&&WALK.has((g[v]||[])[u])){seen.add(k);q.push([u,v])}}}return libres.every(([u,v])=>seen.has(u+","+v))};
+ g[y][x]=ch;if(!alcanza()){g[y][x]=c;return false}return true}
+// ---------- fuera: pista con aviones, valla, aceras y aparcamiento de taxis ----------
+(function(){const M=MAPS.autovia,g=M.g;for(let y=1;y<=4;y++)for(let x=1;x<=24;x++)if(g[y][x]==="."||g[y][x]==="#")g[y][x]=AE.pista;
+ for(const x of[1,6,7,18,19,24])if(g[5][x]===".")g[5][x]=AE.verja;
+ for(let y=6;y<=18;y++)for(let x=1;x<=24;x++)if(g[y][x]===".")g[y][x]=AE.acera;
+ for(const[x,y]of[[3,15],[5,15],[8,15],[17,15],[20,15],[22,15],[3,18],[8,18],[17,18],[22,18]])aePon("autovia",x,y,AE.taxi);
+ for(const[x,y]of[[7,9],[18,9]])aePon("autovia",x,y,AE.panel);for(const[x,y]of[[10,7],[16,7],[22,10]])aePon("autovia",x,y,AE.carro);
+ M.txt=Object.assign(M.txt||{},AETXT)})();
+function avion(X,Y,s,col){ctx.save();ctx.translate(X,Y);ctx.scale(s,s);ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(2,12,40,5,0,0,7);ctx.fill();ctx.fillStyle="#c8ced8";ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(14,14);ctx.lineTo(21,14);ctx.lineTo(12,0);ctx.fill();ctx.fillStyle="#f4f6fa";ctx.beginPath();ctx.ellipse(2,0,38,7,0,0,7);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-34,-2);ctx.lineTo(-40,-18);ctx.lineTo(-31,-18);ctx.lineTo(-21,-3);ctx.fill();ctx.fillRect(-30,1,64,2.5);ctx.fillStyle="#2a4a6a";for(let i=-18;i<26;i+=6)ctx.fillRect(i,-3,3,3);ctx.beginPath();ctx.arc(34,-1,3.4,0,7);ctx.fill();ctx.restore()}
+// la fachada de la T-4 en lugar del edificio genérico
+const _dbAe=drawBuilding;drawBuilding=function(b,ox,oy,t){if(!b||b.id!=="bzterm")return _dbAe(b,ox,oy,t);const X=8*T-ox,Y=1*T-oy-6,W=10*T,H=5*T+6;
+ px(X,Y+14,W,H-14,"#b8c8d8");
+ // techo ondulado de la T-4
+ ctx.fillStyle="#e8a02a";ctx.beginPath();ctx.moveTo(X-8,Y+16);for(let i=0;i<5;i++)ctx.quadraticCurveTo(X-8+i*35+17,Y-6,X-8+(i+1)*35,Y+14);ctx.lineTo(X+W+8,Y+22);ctx.lineTo(X-8,Y+22);ctx.fill();ctx.fillStyle="#8a5a14";ctx.fillRect(X-8,Y+20,W+16,3);
+ // cristalera
+ for(let i=0;i<10;i++)for(let j=0;j<2;j++){const gx=X+2+i*16,gy=Y+36+j*15;px(gx,gy,13,13,"#3a6a9a");px(gx+1,gy+1,5,11,"#6aa8d0");if((i+j*3+Math.floor(t/1500))%7===0)px(gx+3,gy+5,3,7,"#1a2a3a")}
+ // columnas amarillas
+ for(let i=0;i<=5;i++){const cx=X+2+i*31;ctx.fillStyle="#d89018";ctx.beginPath();ctx.moveTo(cx,Y+H);ctx.lineTo(cx+2,Y+H);ctx.lineTo(cx+8,Y+22);ctx.lineTo(cx-4,Y+22);ctx.fill()}
+ px(X+8,Y+24,W-16,11,"#10243a");
+ // puerta automática
+ const dx=12*T-ox,dy=5*T-oy,abre=S.map==="autovia"&&Math.abs(S.x-12)<2&&S.y<8;px(dx-3,dy-6,22,22,"#223");px(dx-1,dy-4,18,20,"#101820");const o=abre?7:0;px(dx-o,dy-3,8,19,"#8ac8e8");px(dx+8+o,dy-3,8,19,"#8ac8e8");px(dx+6-o,dy+4,2,5,"#fff");px(dx+8+o,dy+4,2,5,"#fff");
+ TXTCAP=true;try{ctx.textAlign="center";ctx.font="bold 7px Arial";ctx.fillStyle="#ffd14a";ctx.fillText("✈ AEROPUERTO DE BARAJAS · T-4",X+W/2,Y+32);ctx.font="bold 5px Arial";ctx.fillStyle="#fff";ctx.fillText("SALIDAS",dx+8,dy-8)}finally{TXTCAP=false}};
+const _rwAe0=renderWorld;renderWorld=function(t){_rwAe0(t);if(S.map!=="autovia")return;const[ox,oy]=camOf(MAP()),tn=performance.now();
+ if(oy<5*T){avion(4.4*T-ox,2.8*T-oy,.9,"#c8202a");avion(20.6*T-ox,3.2*T-oy,.8,"#2a6ad0");
+  // torre de control
+  const X=23*T-ox,Y=2*T-oy;px(X+3,Y,8,3*T,"#c8c4b8");px(X-4,Y-14,22,15,"#4a5a6a");px(X-2,Y-12,18,8,"#9fe0ff");px(X-6,Y-16,26,3,"#2a3a4a");px(X+6,Y-24,2,9,"#888");if(Math.floor(tn/500)%2)px(X+5,Y-27,4,4,"#ff3a2a");
+  // un avión que despega de vez en cuando
+  const k=(tn%14000)/5000;if(k<1)avion(-60+k*(SW+140),2*T-oy+6-k*k*60,.5,"#e6bc3a")}};
+// ---------- dentro: mostradores, colas, carros, asientos y paneles ----------
+(function(){for(const[x,y]of[[2,9],[3,9],[4,9],[10,9],[11,9],[12,9]])aePon("bz1",x,y,AE.mostr);
+ for(const[x,y]of[[3,12],[4,12],[10,12],[11,12],[5,15],[9,15]])aePon("bz1",x,y,AE.poste);
+ for(const[x,y]of[[2,15],[3,15],[11,15],[12,15],[2,7],[3,7]])aePon("bz1",x,y,AE.banco);
+ for(const[x,y]of[[13,3],[1,3],[1,10],[13,10],[5,13]])aePon("bz1",x,y,AE.carro);
+ for(const[x,y]of[[1,13],[11,13],[11,2],[1,2]])aePon("bz2",x,y,AE.carro);
+ for(const[x,y]of[[2,3],[11,3],[12,3]])aePon("bz3",x,y,AE.banco);aePon("bz3",13,3,AE.panel);aePon("bz3",3,14,AE.poste);aePon("bz3",11,14,AE.poste);
+ for(const m of["bz1","bz2","bz3"])MAPS[m].txt=Object.assign(MAPS[m].txt||{},AETXT)})();
+// la sala del jefe de seguridad es zona tranquila: fuera la cámara que la barría
+{const i=CAMS.findIndex(c=>c.x===7&&c.y===3);if(i>=0)CAMS.splice(i,1)}
+// ¿desde esta casilla de las cintas se puede volver a algún sitio con salida?
+function beltEscapa(sx,sy,mask){const base=Z2.g,m=MAPS.bz2.g;const dir=(x,y,k)=>{const o=base[y][x];if(!BELT[o])return null;const gi=Z2.groups[x+","+y];return BELT[gi!==undefined&&(k>>gi&1)?BFLIP[o]:o]};
+ const solido=(x,y)=>{const c=(m[y]||[])[x];return!c||c==="w"||c==="ɕ"||c===AE.carro};
+ const desliza=(x,y,k)=>{const vis=new Set([x+","+y]);let d;while((d=dir(x,y,k))){const nx=x+d[0],ny=y+d[1];if(solido(nx,ny)||vis.has(nx+","+ny))break;vis.add(nx+","+ny);x=nx;y=ny}return[x,y]};
+ const q=[[sx,sy,mask]],seen=new Set([sx+","+sy+","+mask]);while(q.length){const[x,y,k]=q.shift();if(y===13||y===12||y===2)return true;for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){const nx=x+dx,ny=y+dy,c=(base[ny]||[])[nx];if(c==="ɕ"){const k2=k^(1<<Z2.groups["L"+nx+","+ny]),key=x+","+y+","+k2;if(!seen.has(key)){seen.add(key);q.push([x,y,k2])}continue}if(solido(nx,ny))continue;const[ax,ay]=desliza(nx,ny,k),key=ax+","+ay+","+k;if(!seen.has(key)){seen.add(key);q.push([ax,ay,k])}}}return false}
+let beltChk=0;setInterval(()=>{if(!S||S.map!=="bz2"||mode!=="world"||busy||P.moving||!dlg.hidden||!ov.hidden){beltChk=0;return}if(S.y<3||S.y>11){beltChk=0;return}if(beltEscapa(S.x,S.y,BMASK)){beltChk=0;return}if(++beltChk<3)return;beltChk=0;run(async()=>{sfx("weak");await fadeOut();BMASK=0;beltApply();S.x=6;S.y=13;S.dir="up";P.moving=false;pushPresence();await fadeIn();toast("🧳 Te habías quedado atrapado entre las cintas: vuelves al principio")})},400);
+// ---------- puntos de control de las cámaras: no vuelves siempre al principio ----------
+const _osAe=onStep;onStep=async function(){if(S.map==="bz3"){let cp=null;if(S.x===12&&S.y===8)cp=[12,8];if(S.x===2&&S.y===4)cp=[2,4];if(cp&&(!CAMCP||CAMCP[1]!==cp[1])){CAMCP=cp;sfx("quest");toast("📍 Punto de control: si te pillan, vuelves aquí")}}return _osAe()};
+const _oemAe=onEnterMap;onEnterMap=async function(){if(S.map==="bz3")CAMCP=S.y<=4?[7,3]:[7,14];await _oemAe()};
+// ---------- panel de ayuda, guardias que enseñan lo que piden, taquillas que brillan y barra de aviso de cámara ----------
+const PIDE={g1:"🧹",g2:"🌴",g3:"💺"};
+const _rwAe=renderWorld;renderWorld=function(t){_rwAe(t);if(!/^bz\d$/.test(S.map))return;const[ox,oy]=camOf(MAP()),tn=performance.now();
+ TXTCAP=true;try{ctx.textAlign="center";
+  for(const[k,list]of Object.entries(LOCKERS)){const[m,x,y]=k.split(",");if(m===S.map&&list.some(d=>!(S.ropa&&S.ropa[d]))){ctx.font="9px Arial";ctx.fillText("✨",+x*T-ox+8,+y*T-oy-7+Math.sin(tn/220)*2)}}
+  if(S.map==="bz1")for(const[id,G]of Object.entries(GATES))if(!(S.gates&&S.gates[id])){const X=G.x*T-ox+8,Y=G.y*T-oy-15+Math.sin(tn/300+G.x)*1.5;px(X-9,Y-9,18,13,"#fff");px(X-2,Y+4,4,3,"#fff");ctx.font="9px Arial";ctx.fillText(PIDE[id],X,Y+1)}
+  const lineas=[];if(S.map==="bz1"){lineas.push("👕 "+DISF[disf()].n,"🚪 Puertas "+Object.keys(S.gates||{}).length+"/3   🧥 Uniformes "+Object.keys(S.ropa||{}).length+"/4")}
+  else if(S.map==="bz2")lineas.push("Palancas: "+["🔴","🔵","🟡"].map((c,i)=>c+(BMASK>>i&1?" cambiada":" normal")).join("  "),"Si te lías, la escalera de abajo lo reinicia");
+  else lineas.push("👕 "+DISF[disf()].n,"📷 Sal del foco rojo antes de que se llene la barra");
+  ctx.font="bold 7px Arial";const w=Math.max(...lineas.map(l=>ctx.measureText(l).width))+10;px(3,17,w,20,"rgba(10,20,35,.85)");px(3,17,w,1,"#ffd14a");ctx.textAlign="left";ctx.fillStyle="#fff";lineas.forEach((l,i)=>ctx.fillText(l,8,26+i*9));
+  if(S.map==="bz3"&&camHold>0){const wx=P.moving?P.fx+(P.tx-P.fx)*P.prog:S.x,wy=P.moving?P.fy+(P.ty-P.fy)*P.prog:S.y,X=wx*T-ox-3,Y=wy*T-oy-14,k=Math.min(1,camHold/CAMMAX);px(X-1,Y-1,24,6,"#000");px(X,Y,22*k,4,k>.65?"#ff3a2a":"#ffd14a");ctx.textAlign="center";ctx.font="bold 8px Arial";ctx.fillStyle="#ff5a4a";ctx.fillText("¡!",X+11,Y-3)}}finally{TXTCAP=false}};
+// ---------- cómo se ve cada cosa ----------
+const _dtAe=drawTile;drawTile=function(ch,x,y,sx,sy,t,style){const m=S.map;if(m==="autovia"||/^bz\d$/.test(m)){const suelo=()=>{if(m==="autovia"){px(sx,sy,T,T,(x+y)%2?"#b0aca4":"#a8a49c");px(sx,sy,T,1,"#968f86")}else{px(sx,sy,T,T,(x+y)%2?"#d8dce4":"#ccd2dc");px(sx,sy,T,1,"#bcc4d0")}};
+  if(ch===AE.pista){px(sx,sy,T,T,"#565a64");px(sx+(y%2?2:9),sy+5,1,1,"#6a6e78");if(y===4){px(sx,sy+6,T,2,"#e8c83a")}return}
+  if(ch===AE.verja){suelo();px(sx,sy+3,T,2,"#7a828e");px(sx,sy+9,T,2,"#7a828e");for(let i=1;i<T;i+=5)px(sx+i,sy,2,14,"#9aa4b0");return}
+  if(ch===AE.acera){suelo();return}
+  if(m==="autovia"&&ch==="a"){px(sx,sy,T,T,"#2e3036");px(sx+(y*5)%11,sy+3,1,1,"#4a4e56");if(y===12){px(sx+2,sy+7,10,2,"#e8e8e0")}if(y===11)px(sx,sy,T,2,"#e8c83a");if(y===13)px(sx,sy+14,T,2,"#e8c83a");const v=(t/(y===11?38:y===13?30:46))*(y===13?-1:1),k=(((x*T+v)%(7*T))+7*T)%(7*T);if(y!==12&&k<T){const c=["#c8202a","#2a6ad0","#f4f4f4","#e6bc3a"][(Math.floor((x*T+v)/(7*T))%4+4)%4],o=sx-k+2;px(o,sy+4,20,8,c);px(o+5,sy+5,7,6,"#9fd0f0");px(o+2,sy+3,4,2,"#111");px(o+14,sy+3,4,2,"#111");px(o+2,sy+11,4,2,"#111");px(o+14,sy+11,4,2,"#111")}return}
+  if(m==="autovia"&&ch==="S"){suelo();px(sx+7,sy+6,2,10,"#6a4a2a");px(sx+1,sy,14,9,"#1a5ab0");px(sx+1,sy,14,1,"#fff");px(sx+3,sy+3,8,2,"#fff");px(sx+10,sy+2,2,4,"#fff");return}
+  if(ch===AE.taxi){suelo();px(sx+1,sy+12,15,3,"rgba(0,0,0,.28)");px(sx,sy+4,16,9,"#f4f4f0");px(sx+3,sy,10,5,"#f4f4f0");px(sx+4,sy+1,8,4,"#5a8ab0");px(sx,sy+8,16,2,"#c8202a");px(sx+6,sy-3,4,3,"#3aff6a");px(sx+2,sy+12,3,3,"#111");px(sx+11,sy+12,3,3,"#111");return}
+  if(ch===AE.panel){suelo();px(sx+7,sy+8,2,8,"#4a525e");px(sx,sy-7,16,16,"#10182a");for(let i=0;i<4;i++){px(sx+2,sy-5+i*4,6,2,"#e8e8e8");px(sx+10,sy-5+i*4,4,2,(Math.floor(t/600)+i+x)%4?"#ff9a2a":"#ff3a2a")}return}
+  if(ch===AE.carro){suelo();px(sx+1,sy+12,14,2,"rgba(0,0,0,.25)");px(sx+1,sy+10,14,2,"#8a929e");px(sx+2,sy+12,3,3,"#222");px(sx+11,sy+12,3,3,"#222");px(sx+2,sy+4,7,6,"#c8503a");px(sx+8,sy+1,6,9,"#2a5a8a");px(sx+3,sy,5,4,"#4a7a3a");px(sx+4,sy+3,3,1,"#e8c83a");px(sx+10,sy,2,1,"#222");return}
+  if(ch===AE.poste){suelo();for(const o of[2,12]){px(sx+o,sy+4,2,10,"#8a929e");px(sx+o-1,sy+13,4,2,"#4a525e");px(sx+o,sy+3,2,2,"#e8e8f0")}px(sx+3,sy+6,10,2,"#c8202a");return}
+  if(ch===AE.mostr){suelo();px(sx,sy+2,16,13,"#e8eef4");px(sx,sy+2,16,3,"#f2a93b");px(sx,sy+13,16,2,"#8a929e");px(sx+3,sy-5,9,7,"#1a2438");px(sx+4,sy-4,7,5,(x+Math.floor(t/900))%3?"#3ac8e8":"#8ae0f4");px(sx+7,sy+8,3,4,"#2a3a52");return}
+  if(ch===AE.banco){suelo();px(sx,sy+12,16,2,"rgba(0,0,0,.22)");px(sx,sy+3,16,5,"#2a4a6a");px(sx,sy+8,16,3,"#3a6a9a");for(const o of[0,5,10,15])px(sx+o,sy+3,1,11,"#9aa4b0");if((x*3+y)%4===0){px(sx+3,sy+1,6,6,"#e86a3a");px(sx+4,sy-2,4,4,"#f1c27d");px(sx+9,sy+5,5,3,"#2a2a3a")}return}
+  if(m!=="autovia"){
+   if(ch==="w"&&y===0){px(sx,sy,T,T,"#8ac8f0");px(sx,sy+9,T,4,"#bfe4fa");px(sx,sy+13,T,3,"#5a6270");px(sx,sy,1,T,"#e8eef4");px(sx,sy,T,2,"#2a3a52");const k=((t/60+x*0)%360)-60,rel=k-x*T;if(rel>-18&&rel<22){px(sx+rel,sy+5,12,3,"#fff");px(sx+rel+3,sy+3,3,2,"#fff");px(sx+rel+4,sy+8,4,2,"#dfe6ee");px(sx+rel,sy+2,2,3,"#c8202a")}return}
+   if(ch==="o"&&(y===2||(m==="bz3"&&(y===3||y===4)))){suelo();px(sx,sy,T,T,"rgba(60,170,120,.28)");if((x+y)%3===0)px(sx+7,sy+7,2,2,"rgba(255,255,255,.65)");return}}}
+ return _dtAe(ch,x,y,sx,sy,t,style)};
+const _stAe=start;start=function(){if(S&&(S.map==="autovia"||/^bz\d$/.test(S.map))&&!WALK.has((MAPS[S.map].g[S.y]||[])[S.x])){const e=MAPS[S.map].entry;S.x=e[0];S.y=e[1]}return _stAe()};
+for(const b of MAPS.autovia.builds)if(b.id==="bzterm")b.label="";
+
+/*</B4AERO>*/
 /*B4END*/
 function boot(data){fit();if(data&&data.state){S=data.state;start()}else titleScreen();requestAnimationFrame(frame);initRoom()}
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){try{window.claude.hot.snapshot(()=>({state:mode==="title"?null:S}))}catch(e){}}

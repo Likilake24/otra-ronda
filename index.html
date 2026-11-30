@@ -1735,7 +1735,7 @@ function setMP(o){Object.keys(o).forEach(k=>{if(o[k]===null)delete MP[k];else MP
 function peerInfo(p){const pr=p.presence||{};return{nm:cleanName(pr.nm)||"Colega",sk:cleanSkin(pr.sk),map:MAPS[pr.map]?pr.map:null,x:Number.isInteger(pr.x)?pr.x:0,y:Number.isInteger(pr.y)?pr.y:0,dir:DIRS[pr.dir]?pr.dir:"down",pr}}
 function getPeer(id){return ROOM?ROOM.peers().find(p=>p.peer===id):null}
 /* ---- Online fuera de claude.ai: PeerJS (un jugador hace de anfitrión y reparte la presencia de todos) ---- */
-const NET_PREFIX="otraronda-v1-";const GAME_VER="113 · Barajas con vida: tiendas, encargos y la misión «El envío de medianoche»";
+const NET_PREFIX="otraronda-v1-";const GAME_VER="114 · El Cluedo nuevo: mansión, todos sentados, 9 pistas claras y sin atascos";
 const MAPNAME={huertoin:"Huerto de Bob",yurta:"Yurta de la Abuela Luna",park:"Parque de Pichi",descampado:"El Descampado",kebab:"Kebab",gas:"Bazar Chen",yoli:"Mercadillo",bar:"Bar de Paco",abuela:"Casa de la Abuela",chustahouse:"Casa del Chusta",senda:"La Senda",comuna:"Ganja Life",tarot:"Tarot de Salva",cabana:"Cabaña del Humo",casarasta:"Casa del Abuelo Rasta",furgo:"La Furgo",vegana:"Casa de los veganos",okupa:"Casa de Iñaki"};
 function salaCode(){let c="BARRIO";try{c=localStorage.getItem("otraronda_sala")||c}catch(e){}return String(c).replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,16)||"BARRIO"}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
@@ -12354,6 +12354,113 @@ const _oemCg=onEnterMap;onEnterMap=async function(){await _oemCg();if(S.map==="c
 LOGROS.push({id:"envio",n:"Mercancía sin declarar",d:"Completa «El envío de medianoche».",ic:"📦",ok:()=>!!S.flags.cargaOk,rw:{money:500}},{id:"aeroencargos",n:"Empleado del mes",d:"Completa los tres encargos del aeropuerto.",ic:"🛄",ok:()=>!!(S.flags.maletasOk&&S.flags.aduanaOk&&S.flags.retrasoOk),rw:{money:800}});
 
 /*</B4AERODOS>*/
+/*<B4CLUEDODOS>*/
+/* ===================== EL CLUEDO DE LA ISLA: todos sentados, se anda y se habla · QUIÉN · DÓNDE · POR QUÉ · 9 pistas que descartan ===================== */
+const CD={mesa:"",bodega:"",biblio:"",cocina:"",terraza:"",barril:"",libros:"",fogon:"",maceta:"",campana:"",suelo:""};WALK.add(CD.suelo);
+const SALAS=[["bodega","La Bodega","🛢️"],["biblio","La Biblioteca","📚"],["cocina","La Cocina","🍳"],["terraza","La Terraza","🌿"]];
+const SITIOS=[[8,9],[10,9],[12,9],[14,9],[16,9],[18,9],[8,11],[10,11],[12,11],[14,11],[16,11],[18,11]];
+(function(){const W=27,H=21,g=grid5(W,H,CD.suelo);carve(g,"w",0,0,W,1);carve(g,"w",0,H-1,W,1);carve(g,"w",0,0,1,H);carve(g,"w",W-1,0,1,H);
+ carve(g,"w",1,6,25,1);carve(g,"w",1,14,25,1);carve(g,"w",13,1,1,5);carve(g,"w",13,15,1,5);for(const[x,y]of[[5,6],[6,6],[20,6],[21,6],[5,14],[6,14],[20,14],[21,14]])g[y][x]=CD.suelo;
+ carve(g,CD.mesa,7,10,13,1);g[10][6]=CD.campana;
+ for(const x of[1,2,3,9,10,11]){g[1][x]=CD.barril}for(const[x,y]of[[1,3],[11,3],[2,3]])g[y][x]=CD.barril;
+ for(const x of[15,16,17,23,24,25]){g[1][x]=CD.libros}for(const y of[3,4])g[y][25]=CD.libros;
+ for(const x of[1,2,3,9,10,11])g[19][x]=CD.fogon;
+ for(const[x,y]of[[15,19],[17,19],[23,19],[25,19],[25,16],[15,16],[1,8],[25,8],[1,12],[25,12]])g[y][x]=CD.maceta;
+ g[2][6]=CD.bodega;g[2][20]=CD.biblio;g[18][6]=CD.cocina;g[18][20]=CD.terraza;
+ const M=MAPS.cata;Object.assign(M,{w:W,h:H,g,style:"casa",signs:{},builds:[],lamps:[],exits:{},entry:[13,12,"up"],music:"lolo",txt:{w:"Paredes de piedra con cuadros de gente muy seria.",[CD.mesa]:"La mesa de la cata. Doce copas. Ninguna parece de fiar.",[CD.barril]:"Una barrica centenaria.",[CD.libros]:"Libros de enología. Ninguno abierto desde que se compraron.",[CD.fogon]:"Los fogones, aún calientes.",[CD.maceta]:"Una planta que ha visto demasiado."}});MAPNAME.cata="La mansión de la isla"})();
+for(const n of NPCS)if(n.map==="cata")n.cond=()=>false;
+// ---------- los invitados, cada uno en su silla ----------
+const sentado=new Map();
+SIDS.forEach((id,i)=>{const L=CAST[id].look,[x,y]=SITIOS[i],nid="cd_"+id;const pal={h:L.h,s:L.s,e:"#222",c:L.c,z:"#f4f4f4",p:"#2a2a3a",k:"#111"};const hs={mono:9,melena:8,calvo:10,loco:5,fez:4,gorra:4}[L.st]??(L.ex&&L.ex.includes("gorra")?4:1);NPC_LOOK[nid]={hs,ts:i%7};
+ const n={id:nid,map:"cata",x,y,dir:y===9?"down":"up",pal,hs,ts:i%7,cond:()=>!(S.cena&&S.cena.muertos&&S.cena.muertos.includes(id))};NPCS.push(n);sentado.set(nid,n)});
+// ---------- las nueve pistas (se calculan solas: cada una descarta cosas que de verdad no son) ----------
+const salaBuena=()=>(SOL.m*7+3)%4;
+function mezcla(a,seed){const b=a.slice();let s=seed;for(let i=b.length-1;i>0;i--){s=(s*1103515245+12345)&0x7fffffff;const j=(s>>8)%(i+1);[b[i],b[j]]=[b[j],b[i]]}return b}
+function reparte(lista,n){const out=Array.from({length:n},()=>[]);lista.forEach((v,i)=>out[i%n].push(v));return out}
+let _pistas=null;
+function pistas(){if(_pistas)return _pistas;const inoc=mezcla(SIDS.filter(i=>i!==SOL.q),4242),gente=reparte(inoc,5),motivos=reparte(mezcla(MOTIVOS.map((_,i)=>i).filter(i=>i!==SOL.m),77),2),salas=reparte(mezcla([0,1,2,3].filter(i=>i!==salaBuena()),911),2);
+ const usados=new Set(),dan=gente.map((g,i)=>{const c=mezcla(SIDS,100+i).find(id=>id!==SOL.q&&id!==SOL.c&&!usados.has(id)&&!g.includes(id));usados.add(c);return c});
+ const nombres=a=>a.map(i=>SUS[i].n).join(a.length>2?", ":" y ");
+ const frases=[a=>`Durante todo el brindis tuve delante a ${nombres(a)}. No tocaron ninguna copa que no fuera la suya.`,a=>`Cuando se apagó la luz yo tenía cogidos del brazo a ${nombres(a)}. Imposible que fueran.`,a=>`Salí a tomar el aire con ${nombres(a)}. No nos separamos ni para ir al baño.`,a=>`Eché una partida de tute con ${nombres(a)}. Tengo el papel con los puntos y la hora.`,a=>`Me hice un vídeo con ${nombres(a)}. Se ve la hora, y las copas quedan lejísimos de ellos.`];
+ _pistas=gente.map((g,i)=>({id:"g"+i,quien:g,de:dan[i],txt:frases[i](g)}));
+ const motivoTxt=a=>a.map(i=>`«${MOTIVOS[i]}»`).join(" y "),salaTxt=a=>a.map(i=>SALAS[i][1]).join(" y ");
+ _pistas.push({id:"bodega",sala:0,motivo:motivos[0],txt:`Una carta entre dos barricas, fechada y firmada. Demuestra que el motivo NO es ${motivoTxt(motivos[0])}.`},
+  {id:"biblio",sala:1,donde:salas[0],txt:`El libro de visitas con las horas anotadas. En ${salaTxt(salas[0])} no entró nadie en toda la noche: el veneno NO se preparó allí.`},
+  {id:"cocina",sala:2,motivo:motivos[1],txt:`Un recibo y una nota quemada a medias. Dejan claro que el motivo NO es ${motivoTxt(motivos[1])}.`},
+  {id:"terraza",sala:3,donde:salas[1],txt:`La cámara de la terraza. Con lo grabado queda descartado que el veneno se preparara en ${salaTxt(salas[1])}.`});
+ return _pistas}
+const tengo=id=>!!(S.cena&&S.cena.cartas&&S.cena.cartas[id]);const nPistas=()=>pistas().filter(p=>tengo(p.id)).length;
+function descartes(){const d={q:new Set(S.cena?S.cena.muertos:[]),d:new Set(),m:new Set()};for(const p of pistas())if(tengo(p.id)){(p.quien||[]).forEach(v=>d.q.add(v));(p.donde||[]).forEach(v=>d.d.add(v));(p.motivo||[]).forEach(v=>d.m.add(v))}return d}
+const quedan=()=>{const d=descartes();return[SIDS.length-d.q.size,4-d.d.size,MOTIVOS.length-d.m.size]};
+async function darPista(p){if(tengo(p.id))return;S.cena.cartas[p.id]=1;sfx("quest");save();const[a,b,c]=quedan();toast(`🔎 Pista ${nPistas()}/9 apuntada en la libreta`);await say(`📓 La libreta se ha tachado sola. Te quedan: ${a} sospechosos, ${b} ${b===1?"lugar":"lugares"} y ${c} ${c===1?"motivo":"motivos"}.`);if(nPistas()===9)await say("[grito]¡Ya tienes las 9 pistas! Solo queda UNA respuesta posible. Toca la campanilla (cabecera de la mesa) o abre la libreta y ACUSA.")}
+const NADA=["Yo no he visto nada que descarte a nadie. Mira por las salas, que ahí hay cosas.","Estaba a lo mío. Prueba con otro de la mesa, alguno se fijó en más.","Lo único que sé es que esta silla es incomodísima. Pregunta a los demás.","No pienso hablar por hablar. Si supiera algo útil, te lo decía."];
+SIDS.forEach((id,i)=>{TALK2["cd_"+id]=async()=>{if(!S.cena||!S.cena.v2){await say(`${SUS[id].n}: …`);return}const p=pistas().find(p=>p.de===id);
+ if(p&&!tengo(p.id)){await say(`[duda]${SUS[id].n}: Ya que preguntas… ${p.txt}`);await darPista(p)}else if(p)await say(`${SUS[id].n}: Te repito: ${p.txt}`);else await say(`${SUS[id].n}: ${NADA[i%NADA.length]}`)}});
+// ---------- la libreta de detective ----------
+function cuaderno(){return new Promise(res=>{S.cena.marcas=S.cena.marcas||{};const cerrar=v=>{closeOverlay();res(v)};
+ const pinta=()=>{const d=descartes(),M=S.cena.marcas;const fila=(k,txt,fuera,muerto,img)=>`<button type="button" id="cu-${k}" style="display:flex;gap:6px;align-items:center;width:100%;text-align:left;margin:2px 0;padding:4px 6px;border-radius:7px;border:1px solid #8a6a3a;background:${fuera?"#cbb890":M[k]?"#e8d8a8":"#fff8e4"};color:${fuera?"#7a6a50":"#2a1a0a"};text-decoration:${fuera||M[k]?"line-through":"none"};font:700 13px Rubik,Arial;cursor:pointer">${img?`<img src="${img}" alt="" style="width:28px;height:28px;border-radius:5px;image-rendering:pixelated;${fuera?"filter:grayscale(1)":""}">`:""}<span style="flex:1">${esc(txt)}</span><b>${muerto?"✝":fuera?"✖":M[k]?"✎":""}</b></button>`;
+  const col=(t,h)=>`<div style="flex:1;min-width:210px"><h3 style="margin:4px 0;color:#7a1a1a">${t}</h3>${h}</div>`;const ret=id=>{try{return portraitURL(id)}catch(e){return""}};
+  overlay(`<div style="max-width:880px;margin:0 auto;background:#f2e6c8;border:6px solid #6a4a22;border-radius:12px;padding:10px 14px;color:#2a1a0a"><h2 style="margin:0;text-align:center;color:#3a1a0a">📓 Libreta de detective · pistas ${nPistas()}/9</h2><p style="margin:3px 0;text-align:center;font-size:13px">Lo que las pistas descartan se tacha solo. Tú puedes tachar lo que sospeches tocándolo.</p><div style="display:flex;flex-wrap:wrap;gap:12px">${col("👤 ¿QUIÉN?",SIDS.map((id,i)=>fila("q"+i,SUS[id].n,d.q.has(id),S.cena.muertos.includes(id),ret(id))).join(""))}${col("📍 ¿DÓNDE preparó el veneno?",SALAS.map((s,i)=>fila("d"+i,s[2]+" "+s[1],d.d.has(i))).join("")+`<h3 style="margin:10px 0 4px;color:#7a1a1a">❓ ¿POR QUÉ?</h3>`+MOTIVOS.map((m,i)=>fila("m"+i,m,d.m.has(i))).join(""))}</div>
+   <h3 style="margin:8px 0 3px;color:#7a1a1a">🔎 Tus pistas</h3><div style="max-height:150px;overflow:auto;font-size:13px">${pistas().filter(p=>tengo(p.id)).map(p=>`<div style="border-bottom:1px solid #b89a68;padding:3px 0"><b>${esc(p.de?SUS[p.de].n:SALAS[p.sala][1])}:</b> ${esc(p.txt)}</div>`).join("")||"<i>Ninguna todavía. Habla con los invitados y registra las cuatro salas.</i>"}</div>
+   <div class="btns" style="justify-content:center;margin-top:8px"><button class="big" type="button" id="cu-acc">☝️ ACUSAR</button><button class="big alt" type="button" id="cu-x">Seguir investigando</button></div></div>`,{onB:()=>cerrar(false),keepScroll:true});
+  $("cu-x").onclick=()=>cerrar(false);$("cu-acc").onclick=()=>cerrar(true);for(const k of[...SIDS.map((_,i)=>"q"+i),...[0,1,2,3].map(i=>"d"+i),...MOTIVOS.map((_,i)=>"m"+i)]){const e=$("cu-"+k);if(e)e.onclick=()=>{M[k]=M[k]?0:1;save();pinta()}}};pinta()})}
+const abrirCuaderno=async()=>{if(await cuaderno())await acusarCD()};
+async function acusarCD(){const d=descartes();const vivosL=SIDS.filter(id=>!S.cena.muertos.includes(id));
+ const iq=await choose(nPistas()<9?`☝️ Solo tienes ${nPistas()} de 9 pistas. Si te la juegas… ¿QUIÉN es el Sumiller?`:"☝️ ¿QUIÉN es el Sumiller?",vivosL.map(id=>({label:(d.q.has(id)?"✖ ":"")+SUS[id].n,disabled:d.q.has(id)})).concat([{label:"↩ Todavía no"}]),{cols:2});if(iq<0||iq>=vivosL.length)return;
+ const id=await choose("📍 ¿DÓNDE preparó el veneno?",SALAS.map((s,i)=>({label:(d.d.has(i)?"✖ ":"")+s[1],disabled:d.d.has(i)})).concat([{label:"↩ Todavía no"}]),{cols:2});if(id<0||id>=4)return;
+ const im=await choose("❓ ¿POR QUÉ lo hace?",MOTIVOS.map((m,i)=>({label:(d.m.has(i)?"✖ ":"")+m,disabled:d.m.has(i)})).concat([{label:"↩ Todavía no"}]),{cols:1});if(im<0||im>=MOTIVOS.length)return;
+ cineOn();await sayAll(["[grito]Te pones de pie y das un golpe en la mesa. Todas las copas tiemblan.",`Tú: Fue ${SUS[vivosL[iq]].n}. El veneno se preparó en ${SALAS[id][1]}. Y el motivo: ${MOTIVOS[im]}.`]);
+ const okQ=vivosL[iq]===SOL.q,okD=id===salaBuena(),okM=im===SOL.m;
+ if(okQ&&okD&&okM){cineOff();sfx("quest");S.flags.cenaOk=true;save();cuadBtn(false);await revelacion();return}
+ S.cena.fallos=(S.cena.fallos||0)+1;save();const n=[okQ,okD,okM].filter(Boolean).length;await say(`[duda]Silencio incómodo. De las tres cosas, has acertado ${n}.`);cineOff();
+ const cae=ORDEN.concat(SIDS).find(k=>k!==SOL.q&&k!==SOL.c&&!S.cena.muertos.includes(k));if(cae){S.cena.muertos.push(cae);save();await muerteScene(cae);if(pistas().some(p=>p.de===cae&&!tengo(p.id)))await say("📝 En su silla ha quedado una nota. Acércate a la silla vacía: tenía algo que contarte.")}
+ if(S.cena.fallos>=2&&nPistas()<9){cineOn();await say("[susto]El Chusta: Bro, ya está bien. Toma, he juntado to lo ke faltaba mientras tú te tirabas faroles.");for(const p of pistas())S.cena.cartas[p.id]=1;save();cineOff();await say("📓 Tienes las 9 pistas. Abre la libreta: solo queda una respuesta posible sin tachar.")}
+ else await say("Sigue investigando con calma. No hay límite de preguntas ni de tiempo.")}
+// ---------- entrar en la mansión: nada de bucles de botones, se explora a pie ----------
+startCena=async function(){if(S.flags.cenaOk){await revelacion();return}
+ const nueva=!(S.cena&&S.cena.v2);if(nueva){S.cena={v2:true,h:0,q:99,muertos:[],fallos:0,cartas:{},marcas:{}};save()}
+ S.map="cata";S.x=13;S.y=12;S.dir="up";P.moving=false;cuadBtn(true);
+ if(nueva){await plCena();cineOn();await sayAll(["[picaro]Profesor Cogollo: Bienvenidos a mi mansión. El barco no vuelve hasta que amanezca. Así que nadie tiene prisa… por irse.","[susto]El Chusta: Bro, el Sumiller está sentado a esta mesa. Hay que saber TRES cosas: QUIÉN es, DÓNDE preparó el veneno y POR QUÉ lo hace.","El Chusta: Hay 9 pistas: 5 las tienen invitados y 4 están en las salas, una en cada una. Cada pista TACHA cosas, y ninguna miente.","El Chusta: Muévete, habla con ellos de cerca y registra lo que brille. Cuando solo quede una opción de cada, acusa con la campanilla o desde la libreta."]);cineOff()}};
+// ---------- salas, sillas vacías y campanilla ----------
+const _intCd=interact;interact=async function(){if(S.map==="cata"&&!S.flags.cenaOk&&S.cena&&S.cena.v2){const[fx,fy]=facing(),ch=tileAt(fx,fy);
+  const si=SALAS.findIndex(s=>CD[s[0]]===ch);if(si>=0){const p=pistas().find(p=>p.sala===si);if(!tengo(p.id)){sfx("sel");await say(`${SALAS[si][2]} ${SALAS[si][1]}. ${p.txt}`);await darPista(p)}else await say("Ya has registrado esto: "+p.txt);return}
+  if(ch===CD.campana){await say("🔔 La campanilla de la cata.");await abrirCuaderno();return}
+  const k=SITIOS.findIndex(([x,y])=>x===fx&&y===fy);if(k>=0&&S.cena.muertos.includes(SIDS[k])){const p=pistas().find(p=>p.de===SIDS[k]);if(p&&!tengo(p.id)){await say(`📝 Una nota de ${SUS[SIDS[k]].n}: «${p.txt}»`);await darPista(p)}else await say(`La silla vacía de ${SUS[SIDS[k]].n}.`);return}}
+ return _intCd()};
+const _libCd=libreta;libreta=async function(){if(S.map==="cata"&&!S.flags.cenaOk&&S.cena&&S.cena.v2){await abrirCuaderno();return}return _libCd()};
+// botón de libreta siempre a mano en la mansión
+const CUADB=document.createElement("button");CUADB.type="button";CUADB.id="cuadbtn";CUADB.tabIndex=-1;CUADB.textContent="📓 Libreta (L)";CUADB.style.cssText="position:fixed;right:8px;top:6px;z-index:50;display:none;font:800 15px Rubik,Arial,sans-serif;padding:9px 14px;border-radius:20px;border:2px solid #f2a93b;background:#3a2410;color:#ffe6b0;cursor:pointer";document.body.appendChild(CUADB);
+const libre_=()=>S&&S.map==="cata"&&!S.flags.cenaOk&&S.cena&&S.cena.v2&&mode==="world"&&!busy&&dlg.hidden&&ov.hidden&&!CINE.on&&!P.moving;
+const pideCuaderno=()=>{if(libre_())run(abrirCuaderno)};CUADB.onpointerdown=e=>e.preventDefault();CUADB.onclick=()=>{pideCuaderno();CUADB.blur()};
+function cuadBtn(v){CUADB.style.display=v?"block":"none"}
+setInterval(()=>cuadBtn(!!(S&&S.map==="cata"&&S.cena&&S.cena.v2&&!S.flags.cenaOk)),500);
+addEventListener("keydown",e=>{if((e.key==="l"||e.key==="L")&&libre_()){e.preventDefault();pideCuaderno()}});
+const _qlCd=questLines;questLines=function(){const L=_qlCd().filter(l=>!/cena de cata/i.test(l));if(S.cena&&S.cena.v2&&!S.flags.cenaOk)L.push(`🕵️ La mansión: pistas ${nPistas()}/9. Averigua QUIÉN, DÓNDE y POR QUÉ.`);return L};
+// partidas atascadas en la cena antigua: empiezan la nueva desde cero, con todos vivos
+const _stCd=start;start=function(){let volver=false;if(S&&S.flags&&!S.flags.cenaOk&&!S.flags.profe){const vieja=S.cena&&!S.cena.v2;volver=vieja||S.map==="cata";if(vieja)delete S.cena}const v=_stCd();if(volver)setTimeout(()=>run(async()=>{await warp("cata",13,12,"up")}),700);return v};
+const _oemCd=onEnterMap;onEnterMap=async function(){await _oemCd();if(S.map==="cata"&&!S.flags.cenaOk&&!(S.cena&&S.cena.v2))await startCena()};
+// ---------- cómo se ve: salas distintas, mesa larga y todos sentados ----------
+const _dtCd=drawTile;drawTile=function(ch,x,y,sx,sy,t,style){if(S.map==="cata"){const zona=y<6?(x<13?0:1):y>14?(x<13?2:3):-1;
+  const suelo=()=>{if(zona===0){px(sx,sy,T,T,(x+y)%2?"#5a4a3e":"#52433a");px(sx,sy+15,T,1,"#33281f")}else if(zona===1){px(sx,sy,T,T,"#1e4a38");if((x+y)%2)px(sx+6,sy+6,4,4,"#2a5e48")}else if(zona===2){px(sx,sy,T,T,(x+y)%2?"#e8e4d8":"#b8b0a0")}else if(zona===3){px(sx,sy,T,T,"#3a6a3a");px(sx+(x*5)%12,sy+(y*7)%12,2,2,"#5a9a4a")}else{px(sx,sy,T,T,"#6a3c1e");px(sx,sy+7,T,1,"#4a2810");px(sx+(y%2?4:11),sy,1,7,"#4a2810");if(y>=8&&y<=12&&x>=5&&x<=21){px(sx,sy,T,T,"#7a1a28");if((x+y)%2)px(sx+6,sy+6,4,4,"#94283a");if(y===8)px(sx,sy+1,T,1,"#d8a848");if(y===12)px(sx,sy+14,T,1,"#d8a848")}}};
+  if(ch===CD.suelo){suelo();const i=SITIOS.findIndex(([a,b])=>a===x&&b===y);if(i>=0){px(sx+2,sy-(y===9?5:0),12,y===9?12:6,"#3a1e0c");px(sx+3,sy-(y===9?4:-1),10,y===9?9:4,"#8a4a22");if(S.cena&&S.cena.muertos&&S.cena.muertos.includes(SIDS[i])){const p=S.cena.v2&&!S.flags.cenaOk&&pistas().find(p=>p.de===SIDS[i]);if(p&&!tengo(p.id)){px(sx+4,sy+4,8,7,"#fff8e0");px(sx+5,sy+6,6,1,"#555")}else{px(sx+7,sy+1,2,9,"#d8d8d8");px(sx+4,sy+3,8,2,"#d8d8d8")}}}return}
+  if(ch==="w"){px(sx,sy,T,T,"#3a2e28");px(sx,sy,T,2,"#5a4a40");for(let j=0;j<2;j++)px(sx+((j*8+y*4)%16),sy+3+j*7,1,6,"#241c18");px(sx,sy+9,T,1,"#241c18");if((y===6||y===0)&&x%5===3){px(sx+3,sy+2,10,11,"#c8984a");px(sx+4,sy+3,8,9,["#2a4a6a","#6a2a2a","#3a5a3a"][x%3]);px(sx+6,sy+5,4,3,"#e8b890")}return}
+  if(ch===CD.mesa){suelo();px(sx,sy+1,T,15,"#3a1c0a");px(sx,sy-1,T,13,"#8a1a30");px(sx,sy-1,T,2,"#f4ead0");px(sx,sy+10,T,2,"#f4ead0");if(x%2===0){for(const oy of[0,7]){px(sx+6,sy+oy-1,5,3,"#d8eeff");px(sx+7,sy+oy,3,2,"#8a0a24");px(sx+8,sy+oy+2,1,2,"#d8eeff");px(sx+3,sy+oy+3,11,1,"#f4f4f4")}}else if(x%4===1){px(sx+6,sy+1,2,7,"#e8dcc0");const f=Math.floor(t/130+x)%2;px(sx+6,sy-3-f,2,4,"#ffb02a");ctx.globalAlpha=.2;ctx.fillStyle="#ffcf6a";ctx.beginPath();ctx.arc(sx+7,sy,15,0,7);ctx.fill();ctx.globalAlpha=1}else{px(sx+5,sy+1,5,8,"#1a3a1a");px(sx+6,sy-3,3,4,"#1a3a1a");px(sx+5,sy+3,5,3,"#e8dcc0")}return}
+  if(ch===CD.campana){suelo();px(sx+3,sy+11,10,3,"#5a3a1a");ctx.fillStyle="#f2c14e";ctx.beginPath();ctx.arc(sx+8,sy+9,5,Math.PI,0);ctx.fill();px(sx+3,sy+9,10,2,"#f2c14e");px(sx+7,sy+1+(Math.floor(t/300)%2),2,3,"#c8982a");return}
+  if(ch===CD.barril){suelo();ctx.fillStyle="#7a4a22";ctx.beginPath();ctx.ellipse(sx+8,sy+7,7,8,0,0,7);ctx.fill();px(sx+1,sy+3,14,2,"#2a1a0e");px(sx+1,sy+10,14,2,"#2a1a0e");return}
+  if(ch===CD.libros){suelo();px(sx,sy-4,16,19,"#3a2010");for(let r=0;r<3;r++)for(let i=0;i<7;i++)px(sx+1+i*2,sy-3+r*6,2,5,["#c8202a","#2a6ad0","#e6bc3a","#2a8a4a","#8a3a9a"][(i+r+x)%5]);return}
+  if(ch===CD.fogon){suelo();px(sx,sy,16,15,"#8a9098");px(sx+2,sy+2,12,5,"#2a2e34");const f=Math.floor(t/110+x)%2;px(sx+4,sy+2-f,3,3,"#ff7a1a");px(sx+9,sy+3,3,2,"#ffd14a");px(sx+3,sy+9,10,4,"#5a626c");return}
+  if(ch===CD.maceta){suelo();px(sx+4,sy+9,8,6,"#b85a2a");ctx.fillStyle="#2a7a2a";for(const[a,b]of[[8,4],[4,7],[12,7]]){ctx.beginPath();ctx.arc(sx+a,sy+b,4.5,0,7);ctx.fill()}return}
+  const si=SALAS.findIndex(s=>CD[s[0]]===ch);if(si>=0){suelo();px(sx+1,sy+7,14,7,"#5a3a1a");px(sx+1,sy+6,14,2,"#8a5a2a");const visto=S.cena&&S.cena.v2&&tengo(["bodega","biblio","cocina","terraza"][si]);px(sx+4,sy+1,8,6,"#fff4d0");px(sx+5,sy+3,6,1,"#7a5a2a");px(sx+5,sy+5,4,1,"#7a5a2a");if(!visto){const k=Math.sin(t/200);ctx.globalAlpha=.3+.2*k;ctx.fillStyle="#fff2a0";ctx.beginPath();ctx.arc(sx+8,sy+5,11,0,7);ctx.fill();ctx.globalAlpha=1;px(sx+13,sy-2+Math.round(k*2),2,5,"#fff");px(sx+12,sy-1+Math.round(k*2),4,2,"#fff")}return}}
+ return _dtCd(ch,x,y,sx,sy,t,style)};
+// los sentados: los de arriba quedan tapados por la mesa y los de abajo por el respaldo
+const _dcCd=drawChar;drawChar=function(pal,dir,x,y,walk,bob,hs,ts,fat,acc,look){if(S&&S.map==="cata"){for(const n of sentado.values())if(n.pal===pal){ctx.save();ctx.beginPath();ctx.rect(x-8,y-26,32,n.y===9?38:36);ctx.clip();_dcCd(pal,dir,x,y+(n.y===9?3:1),0,bob,hs,ts,fat,acc,look);ctx.restore();if(n.y===11){px(x+2,y+6,12,10,"#3a1e0c");px(x+3,y+7,10,8,"#8a4a22");px(x+5,y+9,6,1,"#b86a32")}return}}return _dcCd(pal,dir,x,y,walk,bob,hs,ts,fat,acc,look)};
+const _rwCd=renderWorld;renderWorld=function(t){_rwCd(t);if(S.map!=="cata"||S.flags.cenaOk)return;const[ox,oy]=camOf(MAP());TXTCAP=true;try{ctx.textAlign="center";ctx.font="bold 7px Arial";for(const[i,x,y]of[[0,6.5,5],[1,20.5,5],[2,6.5,15],[3,20.5,15]]){const X=x*T-ox,Y=y*T-oy+3;px(X-34,Y-1,68,12,"rgba(20,10,4,.85)");ctx.fillStyle="#ffe6b0";ctx.fillText(SALAS[i][1].toUpperCase(),X,Y+8)}
+  if(S.cena&&S.cena.v2){const[a,b,c]=quedan();px(3,SH-23,142,20,"rgba(20,10,4,.88)");px(3,SH-23,142,1,"#f2a93b");ctx.textAlign="left";ctx.fillStyle="#fff";ctx.fillText(`🔎 Pistas ${nPistas()}/9`,8,SH-14);ctx.fillText(`Quedan: 👤${a}  📍${b}  ❓${c}`,8,SH-5)}
+  // el nombre de quien tienes delante
+  if(!P.moving&&dlg.hidden){const[fx,fy]=facing(),i=SITIOS.findIndex(([x,y])=>x===fx&&y===fy);if(i>=0&&!S.cena.muertos.includes(SIDS[i])){const nm=SUS[SIDS[i]].n,w=ctx.measureText(nm).width+10,X=Math.max(w/2+2,Math.min(SW-w/2-2,fx*T-ox+8)),Y=fy*T-oy+(fy===9?-24:20);px(X-w/2,Y,w,11,"#f2a93b");ctx.textAlign="center";ctx.fillStyle="#1a0e04";ctx.fillText(nm,X,Y+8)}}}finally{TXTCAP=false}};
+if(typeof ZENV!=="undefined")ZENV.cata="ztorre";
+
+/*</B4CLUEDODOS>*/
 /*B4END*/
 function boot(data){fit();if(data&&data.state){S=data.state;start()}else titleScreen();requestAnimationFrame(frame);initRoom()}
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){try{window.claude.hot.snapshot(()=>({state:mode==="title"?null:S}))}catch(e){}}

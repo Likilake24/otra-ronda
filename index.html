@@ -1735,7 +1735,7 @@ function setMP(o){Object.keys(o).forEach(k=>{if(o[k]===null)delete MP[k];else MP
 function peerInfo(p){const pr=p.presence||{};return{nm:cleanName(pr.nm)||"Colega",sk:cleanSkin(pr.sk),map:MAPS[pr.map]?pr.map:null,x:Number.isInteger(pr.x)?pr.x:0,y:Number.isInteger(pr.y)?pr.y:0,dir:DIRS[pr.dir]?pr.dir:"down",pr}}
 function getPeer(id){return ROOM?ROOM.peers().find(p=>p.peer===id):null}
 /* ---- Online fuera de claude.ai: PeerJS (un jugador hace de anfitrión y reparte la presencia de todos) ---- */
-const NET_PREFIX="otraronda-v1-";const GAME_VER="115 · Última llamada: el viaje en avión a la isla";
+const NET_PREFIX="otraronda-v1-";const GAME_VER="116 · Ajustes internos de pruebas";
 const MAPNAME={huertoin:"Huerto de Bob",yurta:"Yurta de la Abuela Luna",park:"Parque de Pichi",descampado:"El Descampado",kebab:"Kebab",gas:"Bazar Chen",yoli:"Mercadillo",bar:"Bar de Paco",abuela:"Casa de la Abuela",chustahouse:"Casa del Chusta",senda:"La Senda",comuna:"Ganja Life",tarot:"Tarot de Salva",cabana:"Cabaña del Humo",casarasta:"Casa del Abuelo Rasta",furgo:"La Furgo",vegana:"Casa de los veganos",okupa:"Casa de Iñaki"};
 function salaCode(){let c="BARRIO";try{c=localStorage.getItem("otraronda_sala")||c}catch(e){}return String(c).replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,16)||"BARRIO"}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
@@ -12498,6 +12498,73 @@ const _qlVj=questLines;questLines=function(){const L=_qlVj().filter(l=>!(conViaj
 const _stVj=start;start=function(){let alAeropuerto=false;if(conViaje()&&(S.cena||S.map==="cata")){const avanzada=S.cena&&S.cena.v2&&Object.keys(S.cena.cartas||{}).length>0;if(avanzada)S.flags.islaOk=true;else{delete S.cena;S.map="autovia";S.x=12;S.y=8;S.dir="down";alAeropuerto=true}}const v=_stVj();if(alAeropuerto)setTimeout(()=>run(cartaIsla),800);return v};
 
 /*</B4VIAJE>*/
+/*<B4MANDO>*/
+/* ===================== MANDO DE TESTER (acceso privado) ===================== */
+(function(){
+// el gesto y la clave no están escritos: solo se comparan sus huellas
+function huella(s){let a=0x811c9dc5,b=0x1000193;for(let r=0;r<4000;r++){for(let i=0;i<s.length;i++){const c=s.charCodeAt(i)+r;a=Math.imul(a^c,16777619)>>>0;b=Math.imul(b+c,2246822519)>>>0;b=((b<<13)|(b>>>19))>>>0}}return a.toString(36)+"-"+b.toString(36)}
+const H_GESTO="m8jcyt-1t53ysf",H_CLAVE="1k8ai2t-40l5lp",LARGO=6,COPIA="or_mando_copia";
+const G={abierto:false,gana:false,paredes:false,fallosClave:0,bloqueo:0};window.__huella=huella;
+let toques=[],tGesto=0;
+addEventListener("pointerdown",e=>{if(!S||mode!=="world")return;const r=$("screen").getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(x<0||x>1||y<0||y>1)return;const i=x<.18?0:x>.82?1:-1,j=y<.22?0:y>.78?1:-1;if(i<0||j<0){toques=[];return}
+ const ahora=performance.now();if(ahora-tGesto>9000)toques=[];if(!toques.length)tGesto=ahora;toques.push(1+i+j*2);if(toques.length>LARGO)toques.shift();if(toques.length===LARGO){if(huella("g:"+toques.join(""))===H_GESTO){toques=[];setTimeout(llamar,60)}}},true);
+function llamar(){if(mode!=="world"||busy||!dlg.hidden||!ov.hidden)return;if(G.abierto){run(panel);return}if(performance.now()<G.bloqueo)return;pedirClave()}
+// una ventanita muda: sin título ni pistas, y no dice nada si te equivocas
+function pedirClave(){const d=document.createElement("div");d.id="mx";d.style.cssText="position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:center;justify-content:center";const inp=document.createElement("input");inp.type="password";inp.autocomplete="off";inp.autocapitalize="off";inp.spellcheck=false;inp.style.cssText="width:min(260px,80vw);background:transparent;border:0;border-bottom:2px solid #8a8a8a;color:#fff;font:22px ui-monospace,monospace;text-align:center;outline:none;padding:8px";d.appendChild(inp);document.body.appendChild(d);setTimeout(()=>inp.focus(),30);
+ const cerrar=()=>d.remove();const parar=e=>e.stopPropagation();inp.addEventListener("keyup",parar);inp.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")cerrar();if(e.key==="Enter"){const v=inp.value.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");cerrar();if(huella("c:"+v)===H_CLAVE){G.abierto=true;copia();toast("🛠️ Mando de tester activado");setTimeout(()=>{if(mode==="world"&&!busy)run(panel)},500)}else if(++G.fallosClave>=3){G.fallosClave=0;G.bloqueo=performance.now()+120000}}});d.addEventListener("pointerdown",e=>{if(e.target===d)cerrar()})}
+const leeCopia=()=>{try{return JSON.parse(localStorage.getItem(COPIA))}catch(e){return null}};
+function copia(forzar){try{const c=leeCopia();if(forzar||!c||Date.now()-c.t>6*3600e3)localStorage.setItem(COPIA,JSON.stringify({t:Date.now(),s:JSON.stringify(S)}))}catch(e){}}
+const marca=()=>{S.mando=1};
+async function menu(t,ops){while(true){const i=await choose(t,ops.map(o=>({label:o[0]})).concat([{label:"↩ Atrás"}]),{cols:2});if(i<0||i>=ops.length)return false;const r=await ops[i][1]();if(r==="salir")return true}}
+// ---------- teletransporte ----------
+function destino(m){const M=MAPS[m],ok=(x,y)=>WALK.has((M.g[y]||[])[x])&&!(M.exits||{})[x+","+y]&&!NPCS.some(n=>n.map===m&&n.x===x&&n.y===y&&npcVisible(n));
+ if(M.entry&&ok(M.entry[0],M.entry[1]))return[M.entry[0],M.entry[1]];const v=VUELO_DEST.find(d=>d.map===m&&!d.land);if(v&&ok(v.x,v.y))return[v.x,v.y];for(const O of Object.values(MAPS))for(const e of Object.values(O.exits||{}))if(e[0]===m&&ok(e[1],e[2]))return[e[1],e[2]];
+ const cx=M.g[0].length/2,cy=M.g.length/2;let b=null,d=1e9;M.g.forEach((f,y)=>f.forEach((c,x)=>{const q=Math.abs(x-cx)+Math.abs(y-cy);if(q<d&&ok(x,y)){d=q;b=[x,y]}}));return b}
+async function ir(m){const d=destino(m);if(!d){await say("Ese mapa no tiene un sitio donde aparecer.");return}marca();P.moving=false;await warp(m,d[0],d[1],"down");save();return"salir"}
+const ZONAS_T=[["🏙️ Ciudades y rutas",m=>MAPS[m].outdoor],["🥊 Gimnasios y pisos",m=>/^(tgym|templo|torre|bz|huertoin|vip|paradise|bunker|cata)/.test(m)],["🏠 Interiores",m=>!MAPS[m].outdoor&&!/^(tgym|templo|torre|bz|huertoin|vip|paradise|bunker|cata)/.test(m)]];
+const teletransporte=()=>menu("🌀 ¿A qué tipo de sitio?",ZONAS_T.map(([t,f])=>[t,async()=>{const L=Object.keys(MAPS).filter(f);let pag=0;while(true){const trozo=L.slice(pag*10,pag*10+10);const i=await choose(`${t} (${pag+1}/${Math.ceil(L.length/10)})`,trozo.map(m=>({label:MAPNAME[m]||m,sub:m})).concat([{label:"➡️ Más"},{label:"↩ Atrás"}]),{cols:2});if(i<0||i>trozo.length)return;if(i===trozo.length){pag=(pag+1)%Math.ceil(L.length/10);continue}return ir(trozo[i])}}]));
+// ---------- capítulos ----------
+const quitaF=(...k)=>k.forEach(q=>delete S.flags[q]),quitaB=re=>{for(const k of Object.keys(S.beaten||{}))if(re.test(k))delete S.beaten[k]};
+function base(){marca();for(const k of["gym","hoja","neon","costa","terraza","marruecos","hoyales","tractorOk","fumiMuerto","starter","in_autovia"])S.flags[k]=true;delete S.finalF;S.catas={};quitaF("profe","cenaOk","islaOk","revelado","traidorOk","floodOk","finalIn","liga");delete S.q.viaje;delete S.cena;_pistas=null;quitaB(/^(elite|traidor)/)}
+const CAPS=[
+ ["✈️ Antes del gimnasio de Barajas",async()=>{base();quitaF("barajas","in_bz1","in_bz2","in_bz3");S.gates={};S.ropa={};S.disfraz="calle";quitaB(/^(bz_|leandro)/);return ir("autovia")}],
+ ["📩 Antes del viaje a la isla",async()=>{base();S.flags.barajas=true;S.beaten.leandro=true;await ir("autovia");await cartaIsla();return"salir"}],
+ ["🎬 El vuelo a la isla",async()=>{base();S.flags.barajas=true;S.q.viaje=3;await ir("autovia");await volarIsla();return"salir"}],
+ ["🕵️ Empezar el Cluedo de cero",async()=>{base();S.flags.barajas=true;S.flags.islaOk=true;P.moving=false;await warp("cata",13,12,"up");save();return"salir"}],
+ ["🔥 Empezar la bodega-búnker",async()=>{base();for(const k of["barajas","islaOk","cenaOk","revelado"])S.flags[k]=true;S.cena={v2:true,h:0,q:99,muertos:[],fallos:0,cartas:{},marcas:{}};bunkApply();await warp("bunker1",6,10,"up");save();return"salir"}],
+ ["🗡️ La pelea final",async()=>{base();for(const k of["barajas","islaOk","cenaOk","revelado","traidorOk","floodOk"])S.flags[k]=true;S.cena={v2:true,h:0,q:99,muertos:[],fallos:0,cartas:{},marcas:{}};S.finalF=1;await warp("bunkerf",6,6,"up");save();return"salir"}],
+ ["♻️ Reiniciar la misión de carga",async()=>{marca();quitaF("cargaOk","cargaIn");delete S.q.carga;quitaB(/^(cg|par4)/);save();await say("Misión «El envío de medianoche» reiniciada.")}],
+ ["♻️ Reiniciar los encargos del aeropuerto",async()=>{marca();quitaF("maletasOk","aduanaOk","retrasoOk");delete S.q.maletas;delete S.q.retraso;S.maletas={};S.retraso={};save();await say("Los tres encargos están como nuevos.")}],
+ ["♻️ Reiniciar combates de este mapa",async()=>{marca();let n=0;for(const p of NPCS)if(p.map===S.map&&S.beaten&&S.beaten[p.id]){delete S.beaten[p.id];n++}save();await say(`Reiniciados ${n} combates de este sitio.`)}]];
+const capitulos=()=>menu("⏪ Saltar de capítulo (tu copia de seguridad sigue guardada)",CAPS);
+// ---------- escenas que ya has visto ----------
+const GAL=[["La última cata",()=>plCena()],["El apagón",()=>plApagon()],["La verdad",()=>plVerdad()],["Duelo final",()=>plDuelo()],["Entre las barricas",()=>plNavajas()],["La bodega arde",()=>plFuego()],["Amanece",()=>plAmanecer()],["Embarque",()=>vjEmbarque()],["Despegue",()=>vjDespegue()],["Turbulencias",()=>vjTormenta()],["La isla",()=>vjIsla()]];
+const GALK={"LA ÚLTIMA CATA":0,"APAGÓN":1,"LA VERDAD":2,"DUELO FINAL":3,"ENTRE LAS BARRICAS":4,"¡LA BODEGA ARDE!":5,"AMANECE EN LA RIBERA":6,"ÚLTIMA LLAMADA":7,"DESPEGUE":8,"TURBULENCIAS":9,"LA ISLA":10};
+const vistas=()=>{try{return JSON.parse(localStorage.getItem("or_escenas"))||{}}catch(e){return{}}};
+const _plM=plano;plano=function(o){const i=o&&GALK[o.titulo];if(i!==undefined)try{const v=vistas();v[i]=1;localStorage.setItem("or_escenas",JSON.stringify(v))}catch(e){}return _plM(o)};
+const galeria=async()=>{const v=vistas(),L=GAL.map((g,i)=>[g,i]).filter(([g,i])=>v[i]);if(!L.length){await say("Aquí irán apareciendo las cinemáticas que veas a partir de ahora (así no hay destripes).");return}return menu("🎬 Cinemáticas ya vistas",L.map(([g])=>["▶️ "+g[0],async()=>{await g[1]()}]))};
+// ---------- equipo y objetos ----------
+const nivel=f=>{marca();for(const m of S.team){m.lvl=Math.max(1,Math.min(100,f(m.lvl)));m.hp=maxhp(m);delete m.psn}save();toast("🍾 Equipo: "+S.team.map(m=>"Nv"+m.lvl).join(" "))};
+const equipo=()=>menu("🍾 Tu equipo",[["💚 Curar a todos",async()=>nivel(l=>l)],["⬆️ +5 niveles",async()=>nivel(l=>l+5)],["⏫ +20 niveles",async()=>nivel(l=>l+20)],["💯 Todos al 100",async()=>nivel(()=>100)],["⬇️ −5 niveles",async()=>nivel(l=>l-5)],["➕ Conseguir un Pedomón",async()=>{let q=null;try{q=prompt("Nombre (o parte del nombre) del Pedomón:")}catch(e){}if(!q)return;const n=x=>String(x).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();const L=Object.keys(SP).filter(k=>n(SP[k].n).includes(n(q))).slice(0,9);if(!L.length){await say("No hay ninguno con ese nombre.");return}const i=await choose("¿Cuál?",L.map(k=>({label:SP[k].n})).concat([{label:"↩ Ninguno"}]),{cols:2});if(i<0||i>=L.length)return;marca();const m=newMon(L[i],Math.max(5,...S.team.map(t=>t.lvl)));if(S.team.length<6)S.team.push(m);else{ensureBoxes();boxAdd(m)}save();toast("➕ "+SP[L[i]].n)}]]);
+const objetos=()=>menu("🎒 Objetos y dinero",[["💰 +10.000 pavos",async()=>{marca();S.money+=10000;save();toast("💰 "+S.money+" pavos")}],["🎒 +20 riñoneras de cada",async()=>{marca();for(const k of Object.keys(ITEMS))if(/^(rino|abre|mechero|grinder)/.test(k))S.bag[k]=(S.bag[k]||0)+20;save();toast("🎒 Riñoneras añadidas")}],["💊 +20 de cada cura",async()=>{marca();for(const[k,it]of Object.entries(ITEMS))if(it.kind==="heal"||it.kind==="revive")S.bag[k]=(S.bag[k]||0)+20;save();toast("💊 Curas añadidas")}]]);
+// ---------- atajos ----------
+const _bM=battle;battle=async function(...a){if(G.gana&&S.mando){toast("🏆 Combate ganado al instante");return true}return _bM.apply(this,a)};
+const _tbM=tripleBattle;tripleBattle=async function(...a){if(G.gana&&S.mando){toast("🏆 Combate ganado al instante");return true}return _tbM.apply(this,a)};
+const _rfM=rifFight;rifFight=async function(...a){if(G.gana&&S.mando)return{win:true};return _rfM.apply(this,a)};
+const _huM=huida;huida=async function(...a){if(G.gana&&S.mando)return true;return _huM.apply(this,a)};
+const _cwM=canWalk;canWalk=function(x,y){if(G.paredes){const g=MAP().g;return y>=0&&y<g.length&&x>=0&&x<g[0].length}return _cwM(x,y)};
+// con una partida tocada por el mando no se publican récords
+const _rpM=recordPut;recordPut=function(...a){if(S&&S.mando)return;return _rpM.apply(this,a)};const _baM=board5Add;board5Add=function(k,e){if(S&&S.mando&&!(e&&e.friend))return;return _baM(k,e)};const _hpM=hsPublishAll;hsPublishAll=function(){if(S&&S.mando)return;return _hpM()};
+// ---------- apuntar un fallo y copia de seguridad ----------
+function informe(frase){const f=Object.keys(S.flags).filter(k=>S.flags[k]===true&&!/^in/.test(k)).join(",");return`FALLO: ${frase}\nVersión ${String(GAME_VER).split(" ")[0]} · mapa ${S.map} (${MAPNAME[S.map]||""}) · casilla ${S.x},${S.y} mirando ${S.dir}\nMisiones ${JSON.stringify(S.q||{})} · flags ${f}`}
+const apuntar=async()=>{let frase=null;try{frase=prompt("Describe el fallo (qué pasa y qué esperabas):")}catch(e){}if(!frase)return;const t=informe(frase);let copiado=false;try{await navigator.clipboard.writeText(t);copiado=true}catch(e){}if(!copiado)try{prompt("Cópialo de aquí y pégamelo:",t)}catch(e){}await say(copiado?"📋 Copiado. Pégalo tal cual en el chat.":"Apuntado.")};
+const volver=async()=>{const c=leeCopia();if(!c){await say("No hay copia guardada.");return}const i=await choose(`¿Volver a la copia del ${new Date(c.t).toLocaleString("es-ES")}? Se pierde lo hecho desde entonces.`,[{label:"✅ Sí, restaurar"},{label:"No"}],{cols:2});if(i!==0)return;S=JSON.parse(c.s);_pistas=null;G.gana=G.paredes=false;save();start();return"salir"};
+async function panel(){while(true){const i=await choose("🛠️ MANDO DE TESTER",[{label:"🌀 Teletransporte"},{label:"⏪ Capítulos y reinicios"},{label:"🎬 Repetir cinemáticas"},{label:"🍾 Equipo y niveles"},{label:"🎒 Objetos y dinero"},{label:`🏆 Ganar al instante: ${G.gana?"SÍ":"no"}`},{label:`👻 Atravesar paredes: ${G.paredes?"SÍ":"no"}`},{label:"📋 Apuntar un fallo"},{label:"💾 Guardar copia ahora"},{label:"↩️ Volver a mi copia"},{label:"🔒 Cerrar con llave"},{label:"✖️ Cerrar"}],{cols:2});
+ const F=[teletransporte,capitulos,galeria,equipo,objetos,async()=>{G.gana=!G.gana;if(G.gana)marca()},async()=>{G.paredes=!G.paredes},apuntar,async()=>{copia(true);await say("💾 Copia guardada con tu partida tal como está.")},volver,async()=>{G.abierto=false;G.gana=G.paredes=false;return"salir"}];
+ if(i<0||i>=F.length)return;const r=await F[i]();if(r===true||r==="salir")return}}
+})();
+
+/*</B4MANDO>*/
 /*B4END*/
 function boot(data){fit();if(data&&data.state){S=data.state;start()}else titleScreen();requestAnimationFrame(frame);initRoom()}
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){try{window.claude.hot.snapshot(()=>({state:mode==="title"?null:S}))}catch(e){}}
